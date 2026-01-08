@@ -1,0 +1,138 @@
+{
+  "name": "osint-recon-automation",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "477ef0de-9792-42c1-867f-c992b12ee518",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "425fcda1-68e5-4a16-94f2-21ad1a07c7ce",
+              "name": "target",
+              "value": "scanme.nmap.org",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "0b904a8e-9b68-46e9-815e-28e8d23d7fb9",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "url": "=https://dns.google/resolve?name={{$json.target}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "6632777b-fb64-4634-a7c4-1d5c9ea4e3e4",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "url": "=https://ipwho.is/{{$json.target}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        624,
+        0
+      ],
+      "id": "8be41adc-dbb5-45cc-99f6-a82987bba9ac",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "jsCode": "let score = 0;\nlet reasons = [];\n\nconst org = ($json.org || \"\").toLowerCase();\nconst isp = ($json.isp || \"\").toLowerCase();\nconst country = $json.country || \"Unknown\";\n\n// Hosting / cloud providers (common attacker infra)\nif (\n  org.includes(\"linode\") ||\n  org.includes(\"akamai\") ||\n  org.includes(\"amazon\") ||\n  org.includes(\"google\") ||\n  isp.includes(\"cloud\")\n) {\n  score += 2;\n  reasons.push(\"Hosted on cloud provider\");\n}\n\n// Missing org info\nif (!org) {\n  score += 3;\n  reasons.push(\"Organization information missing\");\n}\n\n// Non-local country (example logic)\nif (country !== \"India\") {\n  score += 1;\n  reasons.push(\"Foreign hosting location\");\n}\n\nreturn [{\n  json: {\n    target: $json.ip || $json.domain,\n    country,\n    org,\n    isp,\n    risk_score: score,\n    risk_reasons: reasons\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        144
+      ],
+      "id": "b379a69f-55ee-449a-bc51-7a617c86d55f",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "3883b7ab-efb7-467b-934b-9f2cb247aee6",
+  "meta": {
+    "instanceId": "401502740e6c305ef16a59a223b0e2852512dacacb89e510341f60896a43f638"
+  },
+  "id": "a-Ml-rqKNH7US1sKsSUoi",
+  "tags": []
+}
